@@ -180,24 +180,26 @@ class ProgressContainer extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Container(
-                      alignment: Alignment.center,
-                      height: 30,
-                      width: 100,
-                      decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20)),
-                      child: Text(
-                        'home_days_left'.trParams({
-                          'days': Utils.getDaysDiffirece(
-                              controller.list[index].date),
-                        }),
-                        style: const TextStyle(
-                            color: Colors.black,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 12),
-                      ),
-                    ),
+                    Builder(builder: (context) {
+                      final days = int.parse(Utils.getDaysDiffirece(
+                          controller.list[index].date));
+                      return Container(
+                        alignment: Alignment.center,
+                        height: 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20)),
+                        child: Text(
+                          (days < 0 ? 'home_days_overdue' : 'home_days_left')
+                              .trParams({'days': days.abs().toString()}),
+                          style: TextStyle(
+                              color: days < 0 ? Colors.red : Colors.black,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 12),
+                        ),
+                      );
+                    }),
                   ],
                 )
               ],

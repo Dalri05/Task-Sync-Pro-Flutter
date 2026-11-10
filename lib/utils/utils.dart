@@ -53,8 +53,9 @@ class Utils{
     DateFormat dateFormat = DateFormat('dd MMM yyyy', 'en_US');
     DateTime date = dateFormat.parse(dateString);
     DateTime now = DateTime.now();
-    Duration difference = now.difference(date);
-    return (-1 * difference.inDays).toString();
+    // Compara só o dia do calendário, ignorando a hora atual.
+    DateTime today = DateTime(now.year, now.month, now.day);
+    return date.difference(today).inDays.toString();
 
   }
 

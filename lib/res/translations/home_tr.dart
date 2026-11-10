@@ -11,6 +11,7 @@ const Map<String, String> homeEn = {
   'home_update_status': 'Change status',
   'home_delete': 'Delete',
   'home_days_left': '@days Days Left',
+  'home_days_overdue': '@days Days Overdue',
   'sync_pending': 'Changes to send: @count',
   'sync_failed': 'Sync failed. Tap to try again',
 };
@@ -27,6 +28,7 @@ const Map<String, String> homePt = {
   'home_update_status': 'Alterar status',
   'home_delete': 'Excluir',
   'home_days_left': '@days dias restantes',
+  'home_days_overdue': '@days dias de atraso',
   'sync_pending': 'Alterações a enviar: @count',
   'sync_failed': 'Falha ao sincronizar. Toque para tentar de novo',
 };
