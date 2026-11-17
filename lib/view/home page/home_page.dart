@@ -10,7 +10,11 @@ import 'package:to_do_app/view/home%20page/components/filter_dropdowns.dart';
 import 'package:to_do_app/view/home%20page/components/language_menu.dart';
 import 'package:to_do_app/view/home%20page/components/progress_task.dart';
 import 'package:to_do_app/view/home%20page/components/search_field.dart';
+import 'package:to_do_app/view/home%20page/components/sync_status_badge.dart';
+import 'package:to_do_app/view/home%20page/components/task_sync_chip.dart';
+import 'package:to_do_app/model/task_sync_state.dart';
 import 'package:to_do_app/view/new%20task/new_task.dart';
+
 class HomePage extends StatelessWidget {
   HomePage({super.key});
   final controller = Get.put(HomeController());
@@ -92,46 +96,56 @@ class HomePage extends StatelessWidget {
                 height: 20,
               ),
               FilterDropdowns(),
+              Obx(() => SyncStatusBadge(
+                    pending: controller.pendingCount.value,
+                    failed: controller.syncFailed.value,
+                    onRetry: controller.syncPending,
+                  )),
               const SizedBox(
                 height: 20,
               ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 30),
-                child: Obx(() => controller.hasData.value? RichText(
+                child: Obx(() => controller.hasData.value
+                    ? RichText(
                         text: TextSpan(children: [
-                      TextSpan(
-                        text: '${'home_your_tasks'.tr}  ',
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16),
-                      ),
-                      TextSpan(
-                        text: '(${controller.taskCount}) ',
-                        style: const TextStyle(
-                            color: Colors.white70,
-                            fontWeight: FontWeight.normal,
-                            fontSize: 16),
-                      ),
-                    ])): const SizedBox()),
+                        TextSpan(
+                          text: '${'home_your_tasks'.tr}  ',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16),
+                        ),
+                        TextSpan(
+                          text: '(${controller.taskCount}) ',
+                          style: const TextStyle(
+                              color: Colors.white70,
+                              fontWeight: FontWeight.normal,
+                              fontSize: 16),
+                        ),
+                      ]))
+                    : const SizedBox()),
               ),
               const SizedBox(
                 height: 15,
               ),
-               ProgressTask(),
+              ProgressTask(),
               const SizedBox(
                 height: 30,
               ),
-               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 30),
-                child: Obx(() =>controller.hasData.value? Text(
-                  'home_tasks'.tr,
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16),
-                ) : const SizedBox(),)
-              ),
+              Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 30),
+                  child: Obx(
+                    () => controller.hasData.value
+                        ? Text(
+                            'home_tasks'.tr,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16),
+                          )
+                        : const SizedBox(),
+                  )),
               const SizedBox(
                 height: 30,
               ),
@@ -183,21 +197,27 @@ class HomePage extends StatelessWidget {
                               const SizedBox(
                                 width: 20,
                               ),
-                               Text(
-                                'home_task_item'.trParams({
-                                  'title': '${task.title}',
-                                  'category': '${task.category}',
-                                }),
-                                style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700),
+                              Expanded(
+                                child: Text(
+                                  'home_task_item'.trParams({
+                                    'title': '${task.title}',
+                                    'category': '${task.category}',
+                                  }),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700),
+                                ),
                               ),
-                              const Spacer(),
-                              const CircleAvatar(
-                                radius: 5,
-                                backgroundColor: Colors.purpleAccent,
-                              )
+                              const SizedBox(width: 8),
+                              TaskSyncChip(
+                                  state: TaskSyncState.of(
+                                pending:
+                                    controller.pendingKeys.contains(task.key),
+                                online: controller.isOnline.value,
+                              ))
                             ],
                           ),
                         ),

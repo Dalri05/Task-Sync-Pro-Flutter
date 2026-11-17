@@ -14,6 +14,12 @@ const Map<String, String> homeEn = {
   'home_days_overdue': '@days Days Overdue',
   'sync_pending': 'Changes to send: @count',
   'sync_failed': 'Sync failed. Tap to try again',
+  'task_sync_saved': 'Saved on device',
+  'task_sync_waiting': 'Waiting to send',
+  'task_sync_sent': 'Sent',
+  'reconnect_title': 'Back online',
+  'reconnect_all_sent': 'All @sent task(s) were sent.',
+  'reconnect_some_left': '@sent task(s) sent, @left still waiting to send.',
 };
 
 const Map<String, String> homePt = {
@@ -31,4 +37,11 @@ const Map<String, String> homePt = {
   'home_days_overdue': '@days dias de atraso',
   'sync_pending': 'Alterações a enviar: @count',
   'sync_failed': 'Falha ao sincronizar. Toque para tentar de novo',
+  'task_sync_saved': 'Guardada no aparelho',
+  'task_sync_waiting': 'Aguardando envio',
+  'task_sync_sent': 'Enviada',
+  'reconnect_title': 'Conexão restabelecida',
+  'reconnect_all_sent': '@sent tarefa(s) enviada(s).',
+  'reconnect_some_left':
+      '@sent tarefa(s) enviada(s); @left ainda aguardando envio.',
 };

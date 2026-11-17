@@ -1,14 +1,16 @@
 import 'dart:async';
 
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:to_do_app/data/network/firebase/firebase_services.dart';
 import 'package:to_do_app/data/notifications/notification_service.dart';
+import 'package:to_do_app/data/network/connectivity_monitor.dart';
+import 'package:to_do_app/data/sync/reconnect_notice.dart';
 import 'package:to_do_app/data/sync/task_sync.dart';
 import 'package:to_do_app/data/shared%20pref/shared_pref.dart';
 import 'package:to_do_app/utils/utils.dart';
+import 'package:flutter/material.dart' show Icons, Colors, Icon;
 import 'package:to_do_app/view%20model/DbHelper/db_helper.dart';
 import 'package:to_do_app/view/home%20page/components/status_update_sheet.dart';
 import '../../model/task_filter.dart';
@@ -30,11 +32,16 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   // estado de sincronização, para a UI mostrar "pendente"/"falhou" se quiser
   RxInt pendingCount = 0.obs;
   RxBool syncFailed = false.obs;
+  // chaves das tasks na fila de envio e se há internet: juntos dão o estado de
+  // cada task (guardada / aguardando envio / enviada)
+  RxSet<String> pendingKeys = <String>{}.obs;
+  RxBool isOnline = true.obs;
+  final _reconnect = ReconnectTracker();
   final List<StreamSubscription<dynamic>> _subs = [];
   // eventos remotos são aplicados um por vez, na ordem em que chegaram
   Future<void> _remoteChain = Future.value();
   RxList list = [].obs;
-  Connectivity? connectivity;
+  ConnectivityMonitor? connectivity;
   final searchController = TextEditingController().obs;
   // filtros da home: prioridade (All/High/Medium/Low) e status (All/Pending/Completed)
   RxString priorityFilter = 'All'.obs;
@@ -106,12 +113,11 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         });
       }, onError: _onRemoteError));
 
-      connectivity = Connectivity();
-      // listener for internet state
-      _subs.add(connectivity!.onConnectivityChanged.listen((results) {
-        // connectivity_plus devolve a lista de conexões ativas (ex.: wifi + vpn)
-        if (results.any((r) => r != ConnectivityResult.none)) syncPending();
-      }));
+      connectivity = ConnectivityPlusMonitor();
+      final online = await connectivity!.isOnline;
+      _reconnect.update(online);
+      isOnline.value = online;
+      _subs.add(connectivity!.onChanged.listen(_onConnectivity));
       // o que ficou pendente de uma sessão anterior sobe já na abertura
       syncPending();
     } catch (e) {
@@ -123,6 +129,33 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   /// contas com o mesmo prefixo). Agora ficam em `Tasks/<uid>`. Na primeira
   /// vez neste aparelho, tudo que existe local é recolocado na fila para subir
   /// ao novo nó; as tasks nunca ficam só no nó antigo.
+  /// Conexão estabilizada (o monitor já filtra oscilações). Tentar enviar é
+  /// sempre silencioso; o aviso ao usuário sai uma única vez por queda, no
+  /// fim do envio, com o resultado real.
+  Future<void> _onConnectivity(bool online) async {
+    isOnline.value = online;
+    final reconnected = _reconnect.update(online);
+    if (!online) return;
+    final before = await db.pendingCount();
+    await syncPending();
+    if (!reconnected || isClosed) return;
+    final notice =
+        ReconnectNotice.after(before: before, remaining: pendingCount.value);
+    if (notice != null) _showReconnectNotice(notice);
+  }
+
+  void _showReconnectNotice(ReconnectNotice notice) {
+    final message = notice.allSent
+        ? 'reconnect_all_sent'.trParams({'sent': '${notice.sent}'})
+        : 'reconnect_some_left'.trParams(
+            {'sent': '${notice.sent}', 'left': '${notice.remaining}'});
+    Utils.showSnackBar(
+        'reconnect_title'.tr,
+        message,
+        Icon(notice.allSent ? Icons.cloud_done : Icons.cloud_upload,
+            color: Colors.white));
+  }
+
   Future<void> _migrateToUidNode(String uid) async {
     if (await UserPref.isNodeMigrated(uid)) return;
     await db.requeueAll();
@@ -235,8 +268,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
   /// esperar o envio terminar (senão o aviso só apareceria depois da falha).
   Future<void> refreshPending() async {
     try {
-      final pending = await db.pendingCount();
-      if (!isClosed) pendingCount.value = pending;
+      final keys = await db.pendingKeys();
+      if (isClosed) return;
+      pendingKeys.assignAll(keys);
+      pendingCount.value = await db.pendingCount();
     } catch (e) {
       debugPrint('Contagem de pendentes indisponível: $e');
     }

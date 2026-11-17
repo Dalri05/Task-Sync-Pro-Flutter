@@ -221,6 +221,17 @@ class DbHelper implements TaskLocalStore {
     return uploads + deletes;
   }
 
+  /// Chaves das tasks que ainda não chegaram ao Firebase.
+  Future<Set<String>> pendingKeys() async {
+    final dbClient = await db;
+    final keys = <String>{};
+    for (final table in ['PendingUploads', 'PendingDeletes']) {
+      final rows = await dbClient!.query(table, columns: ['key']);
+      keys.addAll(rows.map((r) => r['key'] as String));
+    }
+    return keys;
+  }
+
   Future<bool> isRowExists(String id, String table) async {
     var dbClient = await db;
     var count = await dbClient!.query(table, where: 'key = ?', whereArgs: [id]);

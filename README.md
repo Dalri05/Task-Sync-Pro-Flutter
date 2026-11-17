@@ -1,3 +1,55 @@
+# Task Sync Pro — Entrega N2 (Sprint 2)
+
+**Repositório:** https://github.com/Dalri05/Task-Sync-Pro-Flutter
+**Pipeline de CI (GitHub Actions):** https://github.com/Dalri05/Task-Sync-Pro-Flutter/actions/workflows/ci.yml
+**Vídeo da Sprint 2:** https://drive.google.com/file/d/1gHr0P78J9GsrClxtOpR2HSGcAeR6AN6z/view?usp=sharing
+
+## Histórias atendidas no Sprint 2
+
+| # | História / entrega | Pull Request | O que foi feito |
+|---|---|---|---|
+| 1 | Pipeline de CI | [#1](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/1) | Workflow `.github/workflows/ci.yml` roda em todo Pull Request e em todo push na `master`: `dart format` nos arquivos `.dart` alterados, `flutter analyze` e `flutter test` (Flutter 3.38.4). O CI encontrou e corrigiu imports com `Data/` (maiúsculo) que quebravam o build em Linux (sistema case-sensitive). |
+| 2 | Perda de tarefas criadas/alteradas offline | [#2](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/2) | Tabela local `Tasks` passou a ser a fonte da verdade; toda alteração grava também na fila `PendingUploads` (outbox) na mesma transação. O `TaskSync` só remove a tarefa da fila depois que o Firebase confirma a gravação, e dados remotos não sobrescrevem alterações locais ainda pendentes. |
+| 3 | US05 — Refatoração de code smells | [#3](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/3) | Correção de 3 code smells: bloco de snackbar de erro duplicado extraído para `FirebaseService.showFirebaseError`; validação dos formulários de login/cadastro centralizada em `lib/utils/form_validation.dart`; controllers de sign in/sign up simplificados. Testes de regressão cobrindo o comportamento anterior. |
+| 4 | Sincronização offline e tratamento de falhas | [#4](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/4) | Retry da sincronização, recuperação das tarefas pendentes do SQLite, sincronização automática ao recuperar a conexão, indicador de status da sincronização na home (`SyncStatusBadge`) e autenticação reescrita em async/await usando o `uid` do usuário como nó no Firebase. |
+
+## Sprint 3 — Estado de envio e aviso único ao reconectar
+
+Planejamento, user story, critérios de aceite, MoSCoW, backlog e padrão Adapter: [docs/sprint3.md](docs/sprint3.md).
+
+* Cada tarefa mostra se está **guardada no aparelho**, **aguardando envio** ou **enviada** (`TaskSyncState`, `TaskSyncChip`).
+* Ao voltar a internet, **um único aviso** informa quantas tarefas foram enviadas e quantas ainda aguardam (`ReconnectTracker`, `ReconnectNotice`); oscilações de rede e reenvios automáticos não geram aviso.
+* O indicador de sincronização (`SyncStatusBadge`) agora aparece na home.
+* Padrão **Adapter** para a conectividade: `lib/data/network/connectivity_monitor.dart`.
+* Novos testes: `task_sync_state_test.dart`, `reconnect_notice_test.dart`, `connectivity_monitor_test.dart` (152 testes no total).
+
+## Como rodar os testes
+
+Pré-requisitos: Flutter 3.38.4 (stable). Os testes do banco local usam `sqflite_common_ffi`, que precisa da `libsqlite3` do sistema (no macOS já vem instalada; no Linux: `sudo apt-get install libsqlite3-dev`).
+
+```bash
+flutter pub get
+flutter test                                   # todos os testes (152)
+flutter test test/task_sync_test.dart          # um arquivo específico
+flutter analyze --no-fatal-infos               # análise estática (mesmo critério do CI)
+```
+
+| Arquivo | O que cobre |
+|---|---|
+| `test/task_sync_test.dart` | Fila de sincronização: só remove da fila após confirmação, retry, falhas e timeout |
+| `test/db_helper_test.dart` | Banco SQLite em memória: tarefas offline, outbox, migração de pendentes |
+| `test/sync_status_badge_test.dart` | Indicador de status da sincronização |
+| `test/auth_form_validation_test.dart` | Validação dos formulários de login e cadastro (US05) |
+| `test/firebase_error_snackbar_test.dart` | Snackbar padrão de erros do Firebase (US05) |
+| `test/task_status_test.dart` | Status da tarefa: A fazer / Em progresso / Concluído |
+| `test/task_filter_test.dart` | Filtros de tarefas da home |
+| `test/task_stats_test.dart` | Cálculos do dashboard de estatísticas |
+| `test/dashboard_widgets_test.dart` | Widgets do dashboard e regressão de layout |
+
+O mesmo conjunto roda automaticamente no pipeline de CI a cada Pull Request.
+
+---
+
 # Beautiful Task Scheduler App
 
 Welcome to the Beautiful Task Scheduler App repository! This Flutter-based task management application combines elegant design with a robust backend, ensuring a seamless and organized task management experience. From stunning UI to real-time synchronization, this app has you covered.
