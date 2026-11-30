@@ -12,7 +12,6 @@ import 'package:to_do_app/view/home%20page/components/progress_task.dart';
 import 'package:to_do_app/view/home%20page/components/search_field.dart';
 import 'package:to_do_app/view/home%20page/components/sync_status_badge.dart';
 import 'package:to_do_app/view/home%20page/components/task_sync_chip.dart';
-import 'package:to_do_app/model/task_sync_state.dart';
 import 'package:to_do_app/view/new%20task/new_task.dart';
 
 class HomePage extends StatelessWidget {
@@ -212,12 +211,11 @@ class HomePage extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              TaskSyncChip(
-                                  state: TaskSyncState.of(
-                                pending:
-                                    controller.pendingKeys.contains(task.key),
-                                online: controller.isOnline.value,
-                              ))
+                              LiveTaskSyncChip(
+                                taskKey: task.key,
+                                pendingKeys: controller.pendingKeys,
+                                isOnline: controller.isOnline,
+                              )
                             ],
                           ),
                         ),

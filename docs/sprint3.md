@@ -43,15 +43,17 @@
 
 ## Backlog do Sprint 3 e estimativas
 
-As estimativas abaixo são **proposta inicial**. O Planning Poker (todos votam, cartas reveladas juntas) deve ser feito pela equipe; substituam esta coluna pelo resultado e registrem os votos.
+Os itens técnicos abaixo foram agrupados nas tarefas do backlog da equipe (planilha `backlog_sprint3.xlsx`), que foram estimadas no Planning Poker. Os votos de cada integrante estão no README.
 
-| # | Item | Proposta (pontos) | Votos da equipe |
-|---|---|---|---|
-| 1 | `TaskSyncState` + chip na lista | 3 | _a preencher_ |
-| 2 | `ReconnectTracker` / `ReconnectNotice` + aviso único | 5 | _a preencher_ |
-| 3 | Adapter de conectividade com debounce | 3 | _a preencher_ |
-| 4 | Ligar o badge na home + traduções | 2 | _a preencher_ |
-| 5 | Testes, README, conferência N1/N2, vídeo | 3 | _a preencher_ |
+| Tarefa | Itens técnicos | Pontos (Planning Poker) |
+|---|---|---|
+| T1 — Estado de envio de cada tarefa | 1. `TaskSyncState` + chip na lista; 4. badge na home + traduções | 5 |
+| T2 — Aviso único ao reconectar | 2. `ReconnectTracker` / `ReconnectNotice` + aviso único; 3. Adapter de conectividade com debounce | 8 |
+| T5 — Transversal | 5. Testes, README, conferência N1/N2, vídeo | 3 |
+
+### Correção feita na revisão do código
+
+O `TaskSyncChip` era montado dentro do `itemBuilder` do `ListView.builder`. Esses itens são construídos depois do `Obx` da lista, então mudanças em `pendingKeys` e `isOnline` não redesenhavam o chip (uma tarefa criada offline podia aparecer como "Enviada" até a lista mudar por outro motivo). Agora cada chip tem o próprio `Obx` (`LiveTaskSyncChip`), e o teste `chip na lista acompanha a fila de envio e a conexão` (`test/task_sync_state_test.dart`) protege esse comportamento.
 
 **Sprint Goal:** quando a internet volta, a pessoa recebe um único aviso dizendo quantas tarefas foram enviadas e vê em cada tarefa se ela está guardada, aguardando ou enviada.
 
@@ -60,4 +62,4 @@ As estimativas abaixo são **proposta inicial**. O Planning Poker (todos votam, 
 * **Problema real:** a lógica de conectividade estava inline no `HomeController`, presa à API do `connectivity_plus` (lista de conexões, `none` de passagem), sem teste possível.
 * **Solução:** `ConnectivityMonitor` (porta, `Future<bool> isOnline` + `Stream<bool> onChanged`) e `ConnectivityPlusMonitor` (adapter) em `lib/data/network/connectivity_monitor.dart`. O controller passa a depender só de "online/offline".
 * **Testes:** `test/connectivity_monitor_test.dart`.
-* **Atenção, pendência da equipe:** o enunciado pede teste de regressão escrito *antes* de mexer. O comportamento antigo (qualquer conexão ≠ `none` dispara o envio) estava inline e sem teste, e foi coberto junto com a extração (`anyOnline`). Se a equipe quiser seguir a ordem à risca, o caminho é reverter a extração em um commit, escrever o teste contra o código antigo e reaplicar.
+* **Ordem dos testes:** o enunciado pede teste de regressão escrito *antes* de mexer. O comportamento antigo (qualquer conexão ≠ `none` dispara o envio) estava inline e sem teste, e foi coberto no mesmo commit da extração (`anyOnline`), não num commit anterior. O teste continua passando depois da mudança.

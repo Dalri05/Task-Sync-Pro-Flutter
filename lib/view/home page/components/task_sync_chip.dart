@@ -2,6 +2,36 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:to_do_app/model/task_sync_state.dart';
 
+/// [TaskSyncChip] que se atualiza sozinho quando a fila de envio ou a
+/// conexão mudam.
+///
+/// Precisa do próprio `Obx`: os itens de um `ListView.builder` são montados
+/// depois do `Obx` da lista, então ele não percebe mudanças em
+/// [pendingKeys]/[isOnline] e o chip ficava parado no estado antigo
+/// (ex.: "Enviada" numa task recém-criada offline).
+class LiveTaskSyncChip extends StatelessWidget {
+  final String? taskKey;
+  final RxSet<String> pendingKeys;
+  final RxBool isOnline;
+
+  const LiveTaskSyncChip({
+    super.key,
+    required this.taskKey,
+    required this.pendingKeys,
+    required this.isOnline,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() => TaskSyncChip(
+          state: TaskSyncState.of(
+            pending: pendingKeys.contains(taskKey),
+            online: isOnline.value,
+          ),
+        ));
+  }
+}
+
 /// Etiqueta pequena com o estado de envio de uma task.
 class TaskSyncChip extends StatelessWidget {
   final TaskSyncState state;

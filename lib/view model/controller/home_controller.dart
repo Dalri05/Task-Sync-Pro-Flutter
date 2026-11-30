@@ -125,10 +125,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// As tasks ficavam em `Tasks/<parte-do-email>` (nó compartilhável entre
-  /// contas com o mesmo prefixo). Agora ficam em `Tasks/<uid>`. Na primeira
-  /// vez neste aparelho, tudo que existe local é recolocado na fila para subir
-  /// ao novo nó; as tasks nunca ficam só no nó antigo.
   /// Conexão estabilizada (o monitor já filtra oscilações). Tentar enviar é
   /// sempre silencioso; o aviso ao usuário sai uma única vez por queda, no
   /// fim do envio, com o resultado real.
@@ -156,6 +152,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
             color: Colors.white));
   }
 
+  /// As tasks ficavam em `Tasks/<parte-do-email>` (nó compartilhável entre
+  /// contas com o mesmo prefixo). Agora ficam em `Tasks/<uid>`. Na primeira
+  /// vez neste aparelho, tudo que existe local é recolocado na fila para subir
+  /// ao novo nó; as tasks nunca ficam só no nó antigo.
   Future<void> _migrateToUidNode(String uid) async {
     if (await UserPref.isNodeMigrated(uid)) return;
     await db.requeueAll();
