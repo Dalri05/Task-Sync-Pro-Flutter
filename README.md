@@ -93,11 +93,13 @@ Detalhes da investigação no código (o que disparava cada aviso e por que o es
 
 **Votos do Planning Poker** (cartas reveladas ao mesmo tempo; o valor final é o da rodada de consenso)
 
-| Item | Leon | Nicolas | João | Júlio | Eduardo | Final |
-|---|---|---|---|---|---|---|
-| T1 | _?_ | _?_ | _?_ | _?_ | _?_ | 5 |
-| T2 | _?_ | _?_ | _?_ | _?_ | _?_ | 8 |
-| T5 | _?_ | _?_ | _?_ | _?_ | _?_ | 3 |
+Planning Poker – Sprint 3 (cartas: 1, 2, 3, 5, 8, 13)
+
+Leon Fagner (PO):  T1 5 / T2 8 / T5 3
+Nicolas Bolduan (SM):  T1 3 / T2 8 / T5 2
+João Vitor Dalri (Dev):  T1 5 / T2 13 / T5 3
+Júlio César (Dev):  T1 5 / T2 8 / T5 5
+Eduardo Vinicius (Dev):  T1 3 / T2 8 / T5 3
 
 ![Votação do Planning Poker](docs/img/planning-poker.png)
 
