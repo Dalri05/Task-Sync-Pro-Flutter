@@ -17,7 +17,7 @@
 
 > **Fala do cliente:** "Quando a internet volta, o app me avisa a mesma coisa várias vezes, e às vezes eu fico sem saber se uma tarefa foi mesmo enviada ou se ainda está parada."
 
-**Vídeo da Sprint 3:** _COLAR AQUI O LINK (YouTube não listado ou Google Drive com acesso liberado)_
+**Vídeo da Sprint 3:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4) (app rodando no emulador Android, legendado, ~5 min)
 
 Detalhes da investigação no código (o que disparava cada aviso e por que o estado não aparecia): [docs/sprint3.md](docs/sprint3.md).
 
@@ -130,12 +130,29 @@ O CI roda `flutter analyze` e `flutter test` em todo Pull Request e em todo push
 
 ### Resultado da Sprint 3
 
-* **Sprint Goal atingido.** Cada tarefa da lista mostra "Guardada no aparelho", "Aguardando envio" ou "Enviada"; o indicador de pendências aparece na home e reenvia ao ser tocado; ao voltar a internet sai um único aviso com quantas foram enviadas e quantas ainda aguardam, e nenhum aviso quando não havia pendências.
-* **Correção feita na revisão:** o chip de estado ficava parado no valor antigo, porque os itens do `ListView.builder` são montados fora do `Obx` da lista (ex.: uma tarefa criada offline podia aparecer como "Enviada"). Cada chip agora tem o próprio `Obx` (`LiveTaskSyncChip`), com teste de regressão em `test/task_sync_state_test.dart`.
+* **Sprint Goal atingido.** Cada tarefa da lista mostra "Guardada no aparelho", "Aguardando envio" ou "Enviada"; o indicador de pendências aparece na home e reenvia ao ser tocado; ao voltar a internet sai um único aviso com quantas foram enviadas e quantas ainda aguardam, troca de rede não repete o aviso e nenhum aviso aparece quando não havia pendências.
+* **Correções feitas na revisão:**
+  * O chip de estado ficava parado no valor antigo, porque os itens do `ListView.builder` são montados fora do `Obx` da lista (ex.: uma tarefa criada offline podia aparecer como "Enviada"). Cada chip agora tem o próprio `Obx` (`LiveTaskSyncChip`), com teste de regressão em `test/task_sync_state_test.dart`.
+  * O monitor de conexão só era ligado com usuário logado no Firebase; sem sessão, a tarefa nunca aparecia como "Guardada no aparelho" e não havia aviso ao reconectar. Agora `_startConnectivity()` roda sempre, separado do `_startSync()`.
+  * O app não compilava para Android com o Flutter 3.38 (versão do CI): a pasta `android` usava o formato antigo do Gradle e alguns plugins usavam a API removida do Flutter (v1 embedding). Migramos para o bloco `plugins {}` (AGP 8.11, Kotlin 2.2, Gradle 8.14), atualizamos as dependências dentro das faixas do `pubspec.yaml`, subimos `flutter_timezone` (3.0.1) e `firebase_auth` (4.20), removemos `sign_in_with_apple` (não era usado) e liberamos HTTP só no build de debug para o Firebase Emulator.
 * **O que ficou de fora:** os itens Could e Won't do plano do release (estado nos cards do carrossel, botão de reenviar por tarefa, push com o app fechado, tela de conflitos), porque não mudam o que o cliente pediu.
-* **Limitações conhecidas:** o aviso aparece só com o app aberto (com o app fechado, as pendências sobem na próxima abertura, sem aviso); se o envio falhar logo depois de reconectar, o aviso mostra "0 enviadas, N aguardando" e o indicador da home fica disponível para tentar de novo.
-* **N1 e N2 continuam funcionando:** login/cadastro, criar/editar/excluir tarefas, prioridade, status, filtros, busca, dashboard, idioma, notificações locais e sincronização offline. Todos os testes anteriores continuam passando.
-* **Vídeo:** _COLAR AQUI O LINK_
+* **Limitações conhecidas:**
+  * O aviso aparece só com o app aberto (com o app fechado, as pendências sobem na próxima abertura, sem aviso).
+  * Se o envio falhar logo depois de reconectar, o aviso mostra "0 enviadas, N aguardando" e o indicador da home fica disponível para tentar de novo.
+  * O vídeo foi gravado **sem login**: sem usuário no Firebase o servidor recusa o envio, então no vídeo as tarefas não chegam a "Enviada" e o aviso mostra "0 tarefa(s) enviada(s)". O caminho com envio confirmado está coberto pelos testes (`TaskSyncState.of fora da fila = enviada`, `chip na lista acompanha a fila de envio e a conexão`, `ReconnectNotice.after tudo enviado`).
+* **N1 e N2 continuam funcionando:** no vídeo aparecem criar tarefa (com prioridade, categoria e data), alterar status, filtro de prioridade, dashboard, troca de idioma e excluir tarefa. Login e cadastro não foram mostrados no vídeo. Todos os 153 testes automáticos passam.
+* **Vídeo:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4)
+
+### Como rodar o app (Android + Firebase Emulator)
+
+O app usa o Firebase Emulator local (`useFirebaseEmulator = true` em `lib/main.dart`), não um projeto Firebase real.
+
+```bash
+npx firebase-tools emulators:start --project demo-tasksync --only auth,database
+flutter run            # com um emulador Android aberto
+```
+
+O plugin `google-services` do Gradle exige um `android/app/google-services.json` (não versionado). Para o Firebase Emulator basta um arquivo de demonstração com `project_id` `demo-tasksync` e `package_name` `com.codsoft.to_do_app`.
 
 ## Como rodar os testes
 
@@ -143,7 +160,7 @@ Pré-requisitos: Flutter 3.38.4 (stable). Os testes do banco local usam `sqflite
 
 ```bash
 flutter pub get
-flutter test                                   # todos os testes
+flutter test                                   # todos os testes (153)
 flutter test test/task_sync_test.dart          # um arquivo específico
 flutter analyze --no-fatal-infos               # análise estática (mesmo critério do CI)
 ```
