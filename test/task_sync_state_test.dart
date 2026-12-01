@@ -38,4 +38,35 @@ void main() {
       expect(find.text(entry.value), findsOneWidget);
     }
   });
+
+  // Regressão: o chip dentro de um ListView.builder não acompanhava a fila
+  // nem a conexão, porque os itens são montados fora do Obx da lista.
+  testWidgets('chip na lista acompanha a fila de envio e a conexão',
+      (tester) async {
+    final pendingKeys = <String>{'t1'}.obs;
+    final isOnline = false.obs;
+    await tester.pumpWidget(GetMaterialApp(
+      translations: AppTranslations(),
+      locale: const Locale('pt', 'BR'),
+      home: Scaffold(
+        body: ListView.builder(
+          itemCount: 1,
+          itemBuilder: (_, __) => LiveTaskSyncChip(
+            taskKey: 't1',
+            pendingKeys: pendingKeys,
+            isOnline: isOnline,
+          ),
+        ),
+      ),
+    ));
+    expect(find.text('Guardada no aparelho'), findsOneWidget);
+
+    isOnline.value = true;
+    await tester.pump();
+    expect(find.text('Aguardando envio'), findsOneWidget);
+
+    pendingKeys.remove('t1');
+    await tester.pump();
+    expect(find.text('Enviada'), findsOneWidget);
+  });
 }

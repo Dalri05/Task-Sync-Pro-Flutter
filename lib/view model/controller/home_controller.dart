@@ -58,6 +58,7 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     getUserData();
+    _startConnectivity();
     _startSync();
     getTaskData();
   }
@@ -78,6 +79,22 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     _subs.clear();
     sync.dispose();
     super.onClose();
+  }
+
+  /// Acompanha a conexão mesmo sem sessão do Firebase: o estado de cada task
+  /// (guardada / aguardando envio) e o aviso ao reconectar dependem só de
+  /// haver internet, não de login.
+  Future<void> _startConnectivity() async {
+    try {
+      connectivity = ConnectivityPlusMonitor();
+      final online = await connectivity!.isOnline;
+      if (isClosed) return;
+      _reconnect.update(online);
+      isOnline.value = online;
+      _subs.add(connectivity!.onChanged.listen(_onConnectivity));
+    } catch (e) {
+      debugPrint('Monitor de conexão não iniciado: $e');
+    }
   }
 
   Future<void> _startSync() async {
@@ -113,11 +130,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
         });
       }, onError: _onRemoteError));
 
-      connectivity = ConnectivityPlusMonitor();
-      final online = await connectivity!.isOnline;
-      _reconnect.update(online);
-      isOnline.value = online;
-      _subs.add(connectivity!.onChanged.listen(_onConnectivity));
       // o que ficou pendente de uma sessão anterior sobe já na abertura
       syncPending();
     } catch (e) {
@@ -125,10 +137,6 @@ class HomeController extends GetxController with WidgetsBindingObserver {
     }
   }
 
-  /// As tasks ficavam em `Tasks/<parte-do-email>` (nó compartilhável entre
-  /// contas com o mesmo prefixo). Agora ficam em `Tasks/<uid>`. Na primeira
-  /// vez neste aparelho, tudo que existe local é recolocado na fila para subir
-  /// ao novo nó; as tasks nunca ficam só no nó antigo.
   /// Conexão estabilizada (o monitor já filtra oscilações). Tentar enviar é
   /// sempre silencioso; o aviso ao usuário sai uma única vez por queda, no
   /// fim do envio, com o resultado real.
@@ -156,6 +164,10 @@ class HomeController extends GetxController with WidgetsBindingObserver {
             color: Colors.white));
   }
 
+  /// As tasks ficavam em `Tasks/<parte-do-email>` (nó compartilhável entre
+  /// contas com o mesmo prefixo). Agora ficam em `Tasks/<uid>`. Na primeira
+  /// vez neste aparelho, tudo que existe local é recolocado na fila para subir
+  /// ao novo nó; as tasks nunca ficam só no nó antigo.
   Future<void> _migrateToUidNode(String uid) async {
     if (await UserPref.isNodeMigrated(uid)) return;
     await db.requeueAll();

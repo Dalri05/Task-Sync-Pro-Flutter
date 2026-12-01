@@ -1,4 +1,4 @@
-# Task Sync Pro — Entrega N2 (Sprint 2)
+# Task Sync Pro — Entregas N2 (Sprint 2) e N3 (Sprint 3)
 
 **Repositório:** https://github.com/Dalri05/Task-Sync-Pro-Flutter
 **Pipeline de CI (GitHub Actions):** https://github.com/Dalri05/Task-Sync-Pro-Flutter/actions/workflows/ci.yml
@@ -13,15 +13,148 @@
 | 3 | US05 — Refatoração de code smells | [#3](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/3) | Correção de 3 code smells: bloco de snackbar de erro duplicado extraído para `FirebaseService.showFirebaseError`; validação dos formulários de login/cadastro centralizada em `lib/utils/form_validation.dart`; controllers de sign in/sign up simplificados. Testes de regressão cobrindo o comportamento anterior. |
 | 4 | Sincronização offline e tratamento de falhas | [#4](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/4) | Retry da sincronização, recuperação das tarefas pendentes do SQLite, sincronização automática ao recuperar a conexão, indicador de status da sincronização na home (`SyncStatusBadge`) e autenticação reescrita em async/await usando o `uid` do usuário como nó no Firebase. |
 
-## Sprint 3 — Estado de envio e aviso único ao reconectar
+## Sprint 3 (N3) — Estado de envio e aviso único ao reconectar
 
-Planejamento, user story, critérios de aceite, MoSCoW, backlog e padrão Adapter: [docs/sprint3.md](docs/sprint3.md).
+> **Fala do cliente:** "Quando a internet volta, o app me avisa a mesma coisa várias vezes, e às vezes eu fico sem saber se uma tarefa foi mesmo enviada ou se ainda está parada."
 
-* Cada tarefa mostra se está **guardada no aparelho**, **aguardando envio** ou **enviada** (`TaskSyncState`, `TaskSyncChip`).
-* Ao voltar a internet, **um único aviso** informa quantas tarefas foram enviadas e quantas ainda aguardam (`ReconnectTracker`, `ReconnectNotice`); oscilações de rede e reenvios automáticos não geram aviso.
-* O indicador de sincronização (`SyncStatusBadge`) agora aparece na home.
-* Padrão **Adapter** para a conectividade: `lib/data/network/connectivity_monitor.dart`.
-* Novos testes: `task_sync_state_test.dart`, `reconnect_notice_test.dart`, `connectivity_monitor_test.dart` (152 testes no total).
+**Vídeo da Sprint 3:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4) (app rodando no emulador Android, legendado, ~5 min)
+
+Detalhes da investigação no código (o que disparava cada aviso e por que o estado não aparecia): [docs/sprint3.md](docs/sprint3.md).
+
+### Papéis na Sprint 3
+
+| Integrante | Papel |
+|---|---|
+| Leon Fagner | Product Owner (PO) |
+| Nicolas Bolduan | Scrum Master (SM) |
+| João Vitor Dalri | Dev |
+| Júlio César | Dev |
+| Eduardo Vinicius | Dev |
+
+### User Stories e critérios de aceite
+
+**T1 — Mostrar o estado de envio de cada tarefa**
+
+**Como** pessoa que usa o app com internet instável, **quero** ver se cada tarefa está guardada no aparelho, aguardando envio ou enviada, **para** saber se ela chegou ao servidor.
+
+| # | Dado que | Quando | Então |
+|---|---|---|---|
+| CA1 | estou offline | crio ou altero uma tarefa | ela aparece como "Guardada no aparelho". |
+| CA2 | estou online e a tarefa ainda não foi confirmada | olho a lista | ela aparece como "Aguardando envio". |
+| CA3 | o servidor confirmou | olho a lista | ela aparece como "Enviada". |
+| CA4 | há pendências ou falha de envio | estou na home | vejo o indicador com a contagem e posso tocar para tentar de novo. |
+
+**T2 — Aviso único ao reconectar**
+
+**Como** pessoa que usa o app com internet instável, **quero** receber um único aviso quando a conexão voltar, **para** não ver a mesma mensagem repetida.
+
+| # | Dado que | Quando | Então |
+|---|---|---|---|
+| CA1 | fiquei offline com tarefas pendentes | a conexão volta e o envio termina | recebo um único aviso com quantas foram enviadas e quantas ainda aguardam. |
+| CA2 | a rede oscila ou troca (wifi ↔ 4G) | ela se estabiliza | não recebo aviso repetido, e retries automáticos não geram aviso. |
+| CA3 | não havia nada pendente | a conexão volta | nenhum aviso aparece. |
+
+### Plano do release
+
+**Objetivo do release:** a pessoa sabe, olhando a lista, se cada tarefa já chegou ao servidor, e quando a internet volta recebe um único aviso com o resultado do envio.
+
+**MVP (o mínimo que resolve o pedido do cliente) — MoSCoW com justificativa**
+
+| # | Item do MVP | MoSCoW | Justificativa |
+|---|---|---|---|
+| 1 | Estado por tarefa na lista: guardada / aguardando envio / enviada (`TaskSyncState`, `TaskSyncChip`) | Must | Resolve direto o "fico sem saber se a tarefa foi enviada". |
+| 2 | Aviso único ao reconectar, com o resultado real do envio (`ReconnectTracker`, `ReconnectNotice`) | Must | Resolve direto o "o app me avisa a mesma coisa várias vezes". |
+| 3 | Filtrar oscilação de rede antes de considerar que a conexão voltou (debounce no `ConnectivityMonitor`) | Must | Sem isso, trocar wifi ↔ 4G parece uma queda e o aviso único deixa de ser único. |
+| 4 | Indicador de pendências na home com "tocar para tentar de novo" (`SyncStatusBadge`) | Must | Já existia e tinha teste desde a N2, mas nunca foi colocado na tela; custo baixo e atende o CA4 da T1. |
+| 5 | Padrão Adapter para a conectividade (item de reuso) | Should | Deixa a regra de reconexão testável sem rede real; é exigido na entrega, mas o app funcionaria sem ele. |
+| 6 | Textos novos em português e inglês | Should | O app já é bilíngue (N1); texto só em português quebraria o modo English. |
+
+**O que fica para depois e por quê**
+
+| Item | MoSCoW | Por que ficou fora |
+|---|---|---|
+| Estado de envio também nos cards de progresso (carrossel do topo) | Could | Repete a informação que já está na lista; não muda o que o cliente consegue ver. |
+| Botão "reenviar" em cada tarefa | Could | O toque no indicador da home já reenvia todas as pendentes. |
+| Notificação do sistema (push) quando o envio termina com o app fechado | Won't (agora) | Exige permissão extra e trabalho em segundo plano; o pedido é sobre o aviso com o app aberto. |
+| Mostrar conflitos de edição para o usuário resolver | Won't (agora) | A regra do `updatedAt` (N2) já resolve sem interação; não foi pedido pelo cliente. |
+
+### Sprint 3
+
+**Sprint Goal:** quando a internet volta, a pessoa recebe um único aviso dizendo quantas tarefas foram enviadas e vê em cada tarefa se ela está guardada no aparelho, aguardando envio ou enviada.
+
+**Backlog com os pontos do Planning Poker**
+
+| ID | Item | Itens do MVP | Pontos | Prioridade | Responsável | Status |
+|---|---|---|---|---|---|---|
+| T1 | Mostrar o estado de envio de cada tarefa (`TaskSyncState`, `TaskSyncChip`, `DbHelper.pendingKeys()`, badge na home, textos PT/EN, `task_sync_state_test.dart`) | 1 e 4 | 5 | Alta | João Vitor Dalri, Júlio César | Pronto |
+| T2 | Aviso único ao reconectar (`ReconnectTracker`, `ReconnectNotice`, `ConnectivityMonitor` com debounce, integração no `HomeController`, `reconnect_notice_test.dart`, `connectivity_monitor_test.dart`) | 2 e 3 | 8 | Alta | João Vitor Dalri | Pronto |
+| T5 | Testes, README e `docs/sprint3.md` (transversal a T1 e T2) | 5 | 3 | Média | Júlio César, Eduardo Vinicius | Pronto |
+| | **Total** | | **16** | | | |
+
+**Votos do Planning Poker** (cartas reveladas ao mesmo tempo; o valor final é o da rodada de consenso)
+
+Planning Poker – Sprint 3 (cartas: 1, 2, 3, 5, 8, 13)
+
+Leon Fagner (PO):  T1 5 / T2 8 / T5 3
+Nicolas Bolduan (SM):  T1 3 / T2 8 / T5 2
+João Vitor Dalri (Dev):  T1 5 / T2 13 / T5 3
+Júlio César (Dev):  T1 5 / T2 8 / T5 5
+Eduardo Vinicius (Dev):  T1 3 / T2 8 / T5 3
+
+![Votação do Planning Poker](docs/img/planning-poker.png)
+
+**Definition of Done (DoD)** — um item só está pronto quando:
+
+1. Atende todos os critérios de aceite da sua User Story.
+2. Todo código novo tem teste automatizado, e `flutter test` passa.
+3. `flutter analyze --no-fatal-infos` passa sem erros e os arquivos alterados estão formatados com `dart format`.
+4. Entrou por Pull Request revisado por outro integrante, com o CI (GitHub Actions) verde.
+5. Os textos novos existem em português e em inglês.
+6. Foi conferido no emulador ou celular, online e offline, sem quebrar o que já funcionava na N1 e na N2.
+7. Está documentado neste README.
+
+### Item de reuso — padrão Adapter
+
+* **Problema real:** o `HomeController` usava o `connectivity_plus` direto. Esse pacote devolve uma **lista** de conexões (ex.: wifi + vpn) e, ao trocar de wifi para 4G, emite `none` de passagem. O controller tratava cada evento como "a internet voltou", o que causava os avisos repetidos, e a regra não tinha como ser testada sem rede de verdade.
+* **Padrão escolhido:** Adapter. A porta `ConnectivityMonitor` expõe só o que o app precisa (`Future<bool> isOnline` e `Stream<bool> onChanged`). O adapter `ConnectivityPlusMonitor` traduz a API do `connectivity_plus` para essa porta e aplica um *debounce* de 1 s, emitindo só quando o estado muda e se estabiliza.
+* **Onde:** [`lib/data/network/connectivity_monitor.dart`](lib/data/network/connectivity_monitor.dart), usado pelo `HomeController`, que agora depende só de "online/offline".
+* **Teste que protege:** [`test/connectivity_monitor_test.dart`](test/connectivity_monitor_test.dart).
+  * `anyOnline` fixa a regra antiga, que tem de continuar valendo: qualquer conexão diferente de `none` conta como online (inclusive wifi + vpn); lista vazia ou só `none` é offline.
+  * Troca de rede com `none` de passagem não vira queda nem aviso.
+  * Só emite quando o estado muda (wifi → 4G não emite de novo).
+* **Ordem dos testes (com franqueza):** a regra antiga estava escrita dentro do `HomeController`, sem teste. O teste de regressão dela (`anyOnline`) foi escrito no mesmo commit da extração, e não num commit anterior. Ele continua passando depois da mudança.
+
+### Resultado do `flutter test`
+
+![flutter test passando](docs/img/flutter-test.png)
+
+O CI roda `flutter analyze` e `flutter test` em todo Pull Request e em todo push na `master`: [GitHub Actions](https://github.com/Dalri05/Task-Sync-Pro-Flutter/actions/workflows/ci.yml).
+
+### Resultado da Sprint 3
+
+* **Sprint Goal atingido.** Cada tarefa da lista mostra "Guardada no aparelho", "Aguardando envio" ou "Enviada"; o indicador de pendências aparece na home e reenvia ao ser tocado; ao voltar a internet sai um único aviso com quantas foram enviadas e quantas ainda aguardam, troca de rede não repete o aviso e nenhum aviso aparece quando não havia pendências.
+* **Correções feitas na revisão:**
+  * O chip de estado ficava parado no valor antigo, porque os itens do `ListView.builder` são montados fora do `Obx` da lista (ex.: uma tarefa criada offline podia aparecer como "Enviada"). Cada chip agora tem o próprio `Obx` (`LiveTaskSyncChip`), com teste de regressão em `test/task_sync_state_test.dart`.
+  * O monitor de conexão só era ligado com usuário logado no Firebase; sem sessão, a tarefa nunca aparecia como "Guardada no aparelho" e não havia aviso ao reconectar. Agora `_startConnectivity()` roda sempre, separado do `_startSync()`.
+  * O app não compilava para Android com o Flutter 3.38 (versão do CI): a pasta `android` usava o formato antigo do Gradle e alguns plugins usavam a API removida do Flutter (v1 embedding). Migramos para o bloco `plugins {}` (AGP 8.11, Kotlin 2.2, Gradle 8.14), atualizamos as dependências dentro das faixas do `pubspec.yaml`, subimos `flutter_timezone` (3.0.1) e `firebase_auth` (4.20), removemos `sign_in_with_apple` (não era usado) e liberamos HTTP só no build de debug para o Firebase Emulator.
+* **O que ficou de fora:** os itens Could e Won't do plano do release (estado nos cards do carrossel, botão de reenviar por tarefa, push com o app fechado, tela de conflitos), porque não mudam o que o cliente pediu.
+* **Limitações conhecidas:**
+  * O aviso aparece só com o app aberto (com o app fechado, as pendências sobem na próxima abertura, sem aviso).
+  * Se o envio falhar logo depois de reconectar, o aviso mostra "0 enviadas, N aguardando" e o indicador da home fica disponível para tentar de novo.
+  * O vídeo foi gravado **sem login**: sem usuário no Firebase o servidor recusa o envio, então no vídeo as tarefas não chegam a "Enviada" e o aviso mostra "0 tarefa(s) enviada(s)". O caminho com envio confirmado está coberto pelos testes (`TaskSyncState.of fora da fila = enviada`, `chip na lista acompanha a fila de envio e a conexão`, `ReconnectNotice.after tudo enviado`).
+* **N1 e N2 continuam funcionando:** no vídeo aparecem criar tarefa (com prioridade, categoria e data), alterar status, filtro de prioridade, dashboard, troca de idioma e excluir tarefa. Login e cadastro não foram mostrados no vídeo. Todos os 153 testes automáticos passam.
+* **Vídeo:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4)
+
+### Como rodar o app (Android + Firebase Emulator)
+
+O app usa o Firebase Emulator local (`useFirebaseEmulator = true` em `lib/main.dart`), não um projeto Firebase real.
+
+```bash
+npx firebase-tools emulators:start --project demo-tasksync --only auth,database
+flutter run            # com um emulador Android aberto
+```
+
+O plugin `google-services` do Gradle exige um `android/app/google-services.json` (não versionado). Para o Firebase Emulator basta um arquivo de demonstração com `project_id` `demo-tasksync` e `package_name` `com.codsoft.to_do_app`.
 
 ## Como rodar os testes
 
@@ -29,7 +162,7 @@ Pré-requisitos: Flutter 3.38.4 (stable). Os testes do banco local usam `sqflite
 
 ```bash
 flutter pub get
-flutter test                                   # todos os testes (152)
+flutter test                                   # todos os testes (153)
 flutter test test/task_sync_test.dart          # um arquivo específico
 flutter analyze --no-fatal-infos               # análise estática (mesmo critério do CI)
 ```
@@ -45,6 +178,9 @@ flutter analyze --no-fatal-infos               # análise estática (mesmo crit�
 | `test/task_filter_test.dart` | Filtros de tarefas da home |
 | `test/task_stats_test.dart` | Cálculos do dashboard de estatísticas |
 | `test/dashboard_widgets_test.dart` | Widgets do dashboard e regressão de layout |
+| `test/task_sync_state_test.dart` | Sprint 3 / T1: estado de envio de cada tarefa e chip que acompanha a fila e a conexão |
+| `test/reconnect_notice_test.dart` | Sprint 3 / T2: aviso único ao reconectar e contagem de enviadas/pendentes |
+| `test/connectivity_monitor_test.dart` | Sprint 3 / item de reuso: Adapter do `connectivity_plus` com debounce |
 
 O mesmo conjunto roda automaticamente no pipeline de CI a cada Pull Request.
 
