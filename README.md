@@ -153,7 +153,7 @@ Execução do CI na `master` depois do merge do PR #5 (commit `c9d6898`), com to
   * O aviso aparece só com o app aberto (com o app fechado, as pendências sobem na próxima abertura, sem aviso).
   * Se o envio falhar logo depois de reconectar, o aviso mostra "0 enviadas, N aguardando" e o indicador da home fica disponível para tentar de novo.
   * A primeira versão do vídeo (entregue em 01/12) foi gravada sem login, então as tarefas não chegavam a "Enviada". O vídeo atual foi regravado com login: cadastro no app, tarefa criada online chegando a "Enviada", duas tarefas criadas em modo avião, um único aviso "2 tarefa(s) enviada(s)" ao reconectar e as tarefas conferidas no Realtime Database do Firebase Emulator.
-  * Revisão dos PRs: o PR #5 foi mergeado pelo João Vitor Dalri, mas sem a aprovação formal ("Approve") registrada no GitHub. O PR #6 só entra na `master` depois da aprovação de outro integrante.
+  * Revisão dos PRs: os PRs #5 e #6 foram abertos pelo Júlio César e mergeados pelo João Vitor Dalri, com o CI verde, mas sem a aprovação formal ("Approve") registrada no GitHub.
 * **N1 e N2 continuam funcionando:** no vídeo aparecem cadastro e login, criar tarefa (com prioridade, categoria e data), alterar status, filtro de prioridade, dashboard, troca de idioma e excluir tarefa. Todos os 153 testes automáticos passam.
 * **Vídeo:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4)
 
