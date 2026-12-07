@@ -17,9 +17,14 @@
 
 > **Fala do cliente:** "Quando a internet volta, o app me avisa a mesma coisa várias vezes, e às vezes eu fico sem saber se uma tarefa foi mesmo enviada ou se ainda está parada."
 
-**Vídeo da Sprint 3:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4) (app rodando no emulador Android, legendado, ~5 min)
+**Vídeo da Sprint 3:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4) (app rodando no emulador Android com login no Firebase Emulator, legendado, ~6 min)
 
 Detalhes da investigação no código (o que disparava cada aviso e por que o estado não aparecia): [docs/sprint3.md](docs/sprint3.md).
+
+| Pull Request | O que entrou |
+|---|---|
+| [#5](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/5) | Estado de envio por tarefa (T1), aviso único ao reconectar (T2), Adapter do `ConnectivityMonitor`, testes, README e correção do build Android. |
+| [#6](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/6) | Vídeo regravado com login (tarefas chegando a "Enviada" e aviso com a contagem real), prints do CI e instruções do `adb reverse`. |
 
 ### Papéis na Sprint 3
 
@@ -130,6 +135,12 @@ Eduardo Vinicius (Dev):  T1 3 / T2 8 / T5 3
 
 O CI roda `flutter analyze` e `flutter test` em todo Pull Request e em todo push na `master`: [GitHub Actions](https://github.com/Dalri05/Task-Sync-Pro-Flutter/actions/workflows/ci.yml).
 
+Execução do CI na `master` depois do merge do PR #5 (commit `c9d6898`), com todos os passos verdes:
+
+![CI verde na master](docs/img/ci-master.png)
+
+![Passos do job Analyze & Test](docs/img/ci-steps.png)
+
 ### Resultado da Sprint 3
 
 * **Sprint Goal atingido.** Cada tarefa da lista mostra "Guardada no aparelho", "Aguardando envio" ou "Enviada"; o indicador de pendências aparece na home e reenvia ao ser tocado; ao voltar a internet sai um único aviso com quantas foram enviadas e quantas ainda aguardam, troca de rede não repete o aviso e nenhum aviso aparece quando não havia pendências.
@@ -141,8 +152,9 @@ O CI roda `flutter analyze` e `flutter test` em todo Pull Request e em todo push
 * **Limitações conhecidas:**
   * O aviso aparece só com o app aberto (com o app fechado, as pendências sobem na próxima abertura, sem aviso).
   * Se o envio falhar logo depois de reconectar, o aviso mostra "0 enviadas, N aguardando" e o indicador da home fica disponível para tentar de novo.
-  * O vídeo foi gravado **sem login**: sem usuário no Firebase o servidor recusa o envio, então no vídeo as tarefas não chegam a "Enviada" e o aviso mostra "0 tarefa(s) enviada(s)". O caminho com envio confirmado está coberto pelos testes (`TaskSyncState.of fora da fila = enviada`, `chip na lista acompanha a fila de envio e a conexão`, `ReconnectNotice.after tudo enviado`).
-* **N1 e N2 continuam funcionando:** no vídeo aparecem criar tarefa (com prioridade, categoria e data), alterar status, filtro de prioridade, dashboard, troca de idioma e excluir tarefa. Login e cadastro não foram mostrados no vídeo. Todos os 153 testes automáticos passam.
+  * A primeira versão do vídeo (entregue em 01/12) foi gravada sem login, então as tarefas não chegavam a "Enviada". O vídeo atual foi regravado com login: cadastro no app, tarefa criada online chegando a "Enviada", duas tarefas criadas em modo avião, um único aviso "2 tarefa(s) enviada(s)" ao reconectar e as tarefas conferidas no Realtime Database do Firebase Emulator.
+  * Revisão dos PRs: o PR #5 foi mergeado pelo João Vitor Dalri, mas sem a aprovação formal ("Approve") registrada no GitHub. O PR #6 só entra na `master` depois da aprovação de outro integrante.
+* **N1 e N2 continuam funcionando:** no vídeo aparecem cadastro e login, criar tarefa (com prioridade, categoria e data), alterar status, filtro de prioridade, dashboard, troca de idioma e excluir tarefa. Todos os 153 testes automáticos passam.
 * **Vídeo:** [docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4](docs/video/Video_N3_Equipe_1_Task-Sync-Pro.mp4)
 
 ### Como rodar o app (Android + Firebase Emulator)
@@ -155,6 +167,15 @@ flutter run            # com um emulador Android aberto
 ```
 
 O plugin `google-services` do Gradle exige um `android/app/google-services.json` (não versionado). Para o Firebase Emulator basta um arquivo de demonstração com `project_id` `demo-tasksync` e `package_name` `com.codsoft.to_do_app`.
+
+**Emulador Android + reconexão:** depois de uma queda de rede, o SDK do Realtime Database reconecta no endereço que o Firebase Emulator informa sobre si mesmo (`127.0.0.1:9000`). Dentro do emulador Android esse endereço é o próprio celular, e os envios ficam presos em "Aguardando envio" até o app ser reaberto. Para testar a reconexão, encaminhe as portas do celular para o computador:
+
+```bash
+adb reverse tcp:9000 tcp:9000
+adb reverse tcp:9099 tcp:9099
+```
+
+Como o `adb reverse` passa pelo cabo do adb (e não pela rede do celular), tire-o com `adb reverse --remove-all` antes de ligar o modo avião e coloque de novo antes de desligar. Com um projeto Firebase real isso não acontece.
 
 ## Como rodar os testes
 
