@@ -44,3 +44,25 @@ jobs:
 
       - name: Test
         run: flutter test
+
+  rules:
+    name: Firebase rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # o emulador do Realtime Database roda em Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      # sobe Auth + Database Emulator com o database.rules.json do repositório
+      # e roda os testes das regras contra ele
+      - name: Test database rules on Firebase Emulator
+        run: npx --yes firebase-tools@15 emulators:exec --project demo-tasksync --only auth,database "node --test test_firebase_rules/database_rules.test.mjs"
