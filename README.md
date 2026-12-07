@@ -25,6 +25,7 @@ Detalhes da investigação no código (o que disparava cada aviso e por que o es
 |---|---|
 | [#5](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/5) | Estado de envio por tarefa (T1), aviso único ao reconectar (T2), Adapter do `ConnectivityMonitor`, testes, README e correção do build Android. |
 | [#6](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/6) | Vídeo regravado com login (tarefas chegando a "Enviada" e aviso com a contagem real), prints do CI e instruções do `adb reverse`. |
+| [#8](https://github.com/Dalri05/Task-Sync-Pro-Flutter/pull/8) | Regras do Realtime Database fechadas por usuário, com teste no Firebase Emulator escrito antes da correção e job novo no CI. |
 
 ### Papéis na Sprint 3
 
@@ -129,6 +130,20 @@ Eduardo Vinicius (Dev):  T1 3 / T2 8 / T5 3
   * Só emite quando o estado muda (wifi → 4G não emite de novo).
 * **Ordem dos testes (com franqueza):** a regra antiga estava escrita dentro do `HomeController`, sem teste. O teste de regressão dela (`anyOnline`) foi escrito no mesmo commit da extração, e não num commit anterior. Ele continua passando depois da mudança.
 
+### Regras de segurança do Firebase
+
+* **Problema:** o `database.rules.json` tinha `".read": true` e `".write": true` na raiz. Qualquer pessoa, mesmo sem login, conseguia ler e apagar as tarefas de todas as contas (apontado na avaliação da N2).
+* **Correção:** cada conta só lê e grava o próprio nó, que são os únicos caminhos que o app usa (`Tasks/<uid>` e `Users/<uid>`). Todo o resto é negado.
+
+```json
+"Tasks": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" } },
+"Users": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" } }
+```
+
+* **Teste:** [`test_firebase_rules/database_rules.test.mjs`](test_firebase_rules/database_rules.test.mjs) roda contra o Firebase Emulator de verdade: cria duas contas no Auth Emulator e lê/grava pela API REST do banco com o token de cada uma. São 5 casos: a conta grava e lê as próprias tarefas e o próprio perfil; não lê nem grava as de outra conta; sem login nada é lido ou gravado; ninguém lista todas as contas.
+* **Ordem (teste antes da correção):** o teste e o job "Firebase rules" do CI entraram primeiro, no commit `12719b4`, ainda com as regras abertas. O CI desse commit ficou vermelho, com 3 dos 5 casos falhando ([execução no GitHub Actions](https://github.com/Dalri05/Task-Sync-Pro-Flutter/actions/runs/47947271510)). As regras foram corrigidas no commit seguinte, e o mesmo teste passou.
+* **App conferido com as regras novas:** no emulador Android, o cadastro grava o perfil, a tarefa criada online chega a "Enviada" e a criada em modo avião sobe ao reconectar, sem nenhum erro de permissão.
+
 ### Resultado do `flutter test`
 
 ![flutter test passando](docs/img/flutter-test.png)
@@ -184,6 +199,9 @@ Pré-requisitos: Flutter 3.38.4 (stable). Os testes do banco local usam `sqflite
 ```bash
 flutter pub get
 flutter test                                   # todos os testes (153)
+
+# regras do Firebase (precisa de Node 18+ e Java 11+)
+npx firebase-tools emulators:exec --project demo-tasksync --only auth,database "node --test test_firebase_rules/database_rules.test.mjs"
 flutter test test/task_sync_test.dart          # um arquivo específico
 flutter analyze --no-fatal-infos               # análise estática (mesmo critério do CI)
 ```
